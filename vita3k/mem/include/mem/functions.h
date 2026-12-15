@@ -98,3 +98,8 @@ void unmap_from_guest(MemState &state, Address address, uint32_t size);
 uint32_t mem_available(MemState &state);
 // Gives the first allocation at or above from, false when there is none
 bool next_allocation(MemState &state, Address from, MemAllocation &allocation);
+
+// Commit completed GPU rows without firing CPU-write invalidation callbacks.
+// Preserves all existing protected segments and row padding; contiguous guest view only.
+bool write_gpu_readback_rows(MemState &state, Address destination, const uint8_t *source,
+    uint32_t row_bytes, uint32_t height, uint32_t destination_stride);

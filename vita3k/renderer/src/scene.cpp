@@ -222,6 +222,15 @@ COMMAND(handle_sync_surface_data) {
         return;
     }
 
+    if (renderer.current_backend == Backend::Vulkan && sync_surface
+        && !renderer.features.enable_memory_mapping && surface->data) {
+        auto *context = static_cast<vulkan::VKContext *>(render_context);
+        // stop_recording submitted rendering above. Finish the selected surface's
+        // staging copy and guest commit before any completion/notification below.
+        if (!context->state.surface_cache.readback_surface(mem, *surface))
+            LOG_WARN_ONCE("Vulkan unmapped surface readback unavailable for a requested surface");
+    }
+
     if (!sync_surface || renderer.current_backend == Backend::Vulkan) {
         if (helper.cmd->status) {
             complete_command(renderer, helper, 0);
