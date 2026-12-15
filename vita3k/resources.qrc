@@ -10,6 +10,7 @@
 		<file alias="themes/light/chevron_down_dark.svg">icons/chevron_down_dark.svg</file>
 		<file alias="themes/light/chevron_up_dark.svg">icons/chevron_up_dark.svg</file>
 		<file alias="themes/dark/dark.qss">gui-qt/resources/themes/dark/dark.qss</file>
+		<file alias="rubyparty/icon.png">rubyparty/icon_256.png</file>
 		<file alias="themes/rubyparty/rubyparty.qss">gui-qt/resources/themes/rubyparty/rubyparty.qss</file>
 		<file alias="themes/rubyparty/chevron_down_light.svg">icons/chevron_down_light.svg</file>
 		<file alias="themes/rubyparty/chevron_up_light.svg">icons/chevron_up_light.svg</file>
