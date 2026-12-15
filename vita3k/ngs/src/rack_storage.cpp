@@ -52,7 +52,7 @@ void reclaim_rack_storage(State &ngs, MemState &mem, System *owner) {
             ++blocks;
             ngs.rack_storage.erase(it);
         }
-        free(mem, address);
+        deallocate(mem, address);
     }
     if (blocks)
         LOG_INFO("NGS private racks reclaimed: blocks={}, bytes={}", blocks, bytes);
@@ -82,7 +82,7 @@ struct RackInitTrace {
         const Address definition_address = description.definition.address();
         const uint64_t end = uint64_t(definition_address) + sizeof(VoiceDefinition);
         const bool valid = definition_address && end <= uint64_t(std::numeric_limits<Address>::max()) - KiB(4)
-            && is_valid_addr_range(mem, definition_address, static_cast<Address>(end));
+            && is_valid_addr_len(mem, definition_address, sizeof(VoiceDefinition));
         const uint32_t type = valid ? uint32_t(description.definition.get(mem)->type) : std::numeric_limits<uint32_t>::max();
         try {
             LOG_INFO("NGS RackInit begin: sample={}, caller={:#x}, capacity={}, definition={:#x}, definition_valid={}, type={}, voices={}, channels={}, input_patches={}, output_patches={}",
@@ -133,12 +133,12 @@ struct PendingStorage {
             if (it != ngs.rack_storage.end())
                 ngs.rack_storage.erase(it);
         }
-        free(mem, address);
+        deallocate(mem, address);
     }
 };
 
 // Numeric observations only; the offset never selects the storage policy.
-// Leave enough room for is_valid_addr_range's 32-bit page-rounding arithmetic.
+// Leave enough room for the guest range check's 32-bit arithmetic.
 bool read_caller_word(const State &ngs, const MemState &mem, const SceNgsBufferInfo &info,
     Address &address, uint32_t &word) {
     const uint64_t start = uint64_t(info.data.address()) + ngs.rack_probe_offset;
@@ -147,7 +147,7 @@ bool read_caller_word(const State &ngs, const MemState &mem, const SceNgsBufferI
         || end > uint64_t(std::numeric_limits<Address>::max()) - KiB(4))
         return false;
     address = static_cast<Address>(start);
-    if (!is_valid_addr_range(mem, address, static_cast<Address>(end)))
+    if (!is_valid_addr_len(mem, address, sizeof(word)))
         return false;
     std::memcpy(&word, Ptr<uint8_t>(address).get(mem), sizeof(word));
     return true;
@@ -176,11 +176,11 @@ bool init_rack_storage(State &ngs, MemState &mem, System *system, const SceNgsBu
         return trace.fail("caller_capacity");
 
     const unsigned alignment = std::max({ alignof(Rack), alignof(Voice), alignof(Patch) });
-    // alloc_aligned adds alignment and rounds to pages using 32-bit math.
+    // alloc places the Rack on a page boundary, which satisfies these alignments.
     // Reject capacities that cannot fit the allocator's guest main region.
     if (uint64_t(init_info.size) + alignment + KiB(4) >= (uint64_t(1) << 32) - user_main_memory_start)
         return trace.fail("allocator_capacity");
-    const Address address = alloc_aligned(mem, init_info.size, "NGS private Rack", alignment);
+    const Address address = alloc(mem, init_info.size, "NGS private Rack");
     if (!address)
         return trace.fail("guest_allocation");
     PendingStorage pending{ ngs, mem, address };

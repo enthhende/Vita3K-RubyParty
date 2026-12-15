@@ -364,7 +364,7 @@ bool Rack::get_required_memspace_size_checked(const MemState &mem, const SceNgsR
         return false;
     const Address definition_address = description.definition.address();
     if (uint64_t(definition_address) + sizeof(VoiceDefinition) + KiB(4) > std::numeric_limits<uint32_t>::max()
-        || !is_valid_addr_range(mem, definition_address, definition_address + sizeof(VoiceDefinition)))
+        || !is_valid_addr_len(mem, definition_address, sizeof(VoiceDefinition)))
         return false;
     auto *definition = description.definition.get(mem);
     if (definition->type >= BussType::BUSS_MAX || definition->output_count > MAX_VOICE_OUTPUT)

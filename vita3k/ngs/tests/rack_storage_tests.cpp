@@ -63,7 +63,7 @@ protected:
         ngs::deinit(state, mem);
         EXPECT_EQ(ngs::rack_storage_stats(state).blocks, 0u);
         for (Address address : caller_allocations)
-            free(mem, address);
+            deallocate(mem, address);
         deinit_mem(mem);
     }
 
