@@ -1,83 +1,39 @@
-# Vita3K
+<p align="center"><img src="docs/rubyparty-emblem.png" width="320" alt="RubyParty fork emblem"></p>
 
-[![C/C++ CI](https://github.com/Vita3K/Vita3K/actions/workflows/c-cpp.yml/badge.svg)](https://github.com/Vita3K/Vita3K/actions/workflows/c-cpp.yml)
-[![Release](https://img.shields.io/github/v/release/Vita3K/Vita3K-builds?include_prereleases)](https://github.com/Vita3K/Vita3K/releases)
-[![Vita3K discord server](https://img.shields.io/discord/408916678911459329?color=5865F2&label=Vita3K%20&logo=discord&logoColor=white)](https://discord.gg/6aGwQzh)
+# Vita3K RubyParty
 
-## Introduction
+An **unofficial** fork of [Vita3K](https://github.com/Vita3K/Vita3K) that fixes the problems we hit while playing
+Koei Tecmo's **RubyParty** (Neoromance) PS Vita titles. It is not affiliated with the Vita3K team or Koei Tecmo.
 
-Vita3K is an experimental PlayStation Vita emulator for Windows, Linux, macOS and Android.
+> Please report problems with these builds **here**, not on the Vita3K issue tracker.
 
-* [Website](https://vita3k.org/) (information for users)
-* [Wiki](https://github.com/Vita3K/Vita3K/wiki) (information for developers)
-* [Discord server](https://discord.gg/MaWhJVH) (recommended)
+## What it fixes
+| Problem on Vita3K | Fix in this fork |
+|---|---|
+| With NGS on, the game hangs on its first loading screen (NGS off: no music or voices) | Each NGS rack gets its own backing storage instead of overlapping a guest object |
+| Character voices (AAC/SBR) stutter, sound slowed down or cut off | AAC/SBR output is bounded to the caller's buffer and its PCM size reported correctly |
+| Save thumbnails are black on macOS and Android | Synced Vulkan surfaces are read back to guest memory even without host memory mapping |
+| Background music stops after a while (at the track's loop point) | ATRAC9 bit rate reported in kbps like the real Vita (a general Vita3K bug, reported upstream) |
 
-## Compatibility
+The NGS and AAC/SBR fixes are on by default. On Android they can be switched off in **Settings › Audio › RubyParty audio fixes**; on macOS, start the app with `VITA3K_PRIVATE_NGS_RACKS=0` or `VITA3K_AAC_SBR_OUTPUT=0`. Keep Vita3K's own *NGS support* setting on.
+The tested titles below are shown as *Playable* in the game list of this fork; that label is ours, not Vita3K's compatibility database.
 
-The emulator currently runs most homebrew programs and commercial games.
+## Tested titles
+PCSG00542 Harukanaru Toki no Naka de 6 · PCSG00975 Harukanaru Toki no Naka de 6 Gentou Rondo ·
+PCSG00992 Harukanaru Toki no Naka de 3 Ultimate · PCSG01157 Harukanaru Toki no Naka de Ultimate ·
+PCSG00774 Kin'iro no Corda 4 · PCSG01124 Kin'iro no Corda 2 ff · PCSG01211 Kin'iro no Corda 3 Full Voice Special ·
+PCSG01212 Kin'iro no Corda 3 AnotherSky · PCSG01245 Kin'iro no Corda Octave ·
+PCSG00696 Angelique Retour · PCSG00921 Geten no Hana Yume Akari Aizouban
 
-- [Homebrew compatibility page](https://github.com/Vita3K/homebrew-compatibility)
-- [Commercial compatibility page](https://vita3k.org/compatibility)
+Tested on macOS (Apple silicon) and Android (AYN Thor). Known issue: light crackling in Angelique Retour music on Android.
 
-## Gallery
+## Download
+See [Releases](../../releases). Each release names the source commit it was built from.
+- **Android**: install the APK. It installs next to the official Vita3K (app id `org.vita3k.emulator.rpv`).
+- **macOS**: unzip and move to Applications. The app is not notarized: right-click › Open on first launch.
 
-|               **Persona 4 Golden** by Atlus                   |                     **A Rose in the Twilight** by Nippon Ichi Software                         |
-| :-----------------------------------------------------------: | :--------------------------------------------------------------------------------------------: |
-| ![Persona 4 Golden screenshot](./_readme/screenshots/P4G.png) | ![A Rose in the Twilight screenshot](./_readme/screenshots/A%20Rose%20in%20the%20Twilight.png) |
+Game files, firmware and keys are not included. Dump them from your own console.
 
-|                  **Alone with You** by Benjamin Rivers                     |                 **VA-11 HALL-A** by Sukeban Games                    |
-| :------------------------------------------------------------------------: | :------------------------------------------------------------------: |
-| ![Alone with You screenshot](./_readme/screenshots/Alone%20With%20You.png) | ![VA-11 HALL-A screenshot](./_readme/screenshots/VA-11%20HALL-A.png) |
-
-|              **Fruit Ninja** by Halfbrick Studios                  |                **Jetpack Joyride** by Halfbrick Studios                    |
-| :----------------------------------------------------------------: | :------------------------------------------------------------------------: |
-| ![Fruit Ninja Screenshot](./_readme/screenshots/Fruit%20Ninja.png) | ![Jetpack Joyride Screenshot](./_readme/screenshots/Jetpack%20Joyride.png) |
-
-## License
-
-Vita3K is licensed under the **GPLv2** license. This is largely dictated by external dependencies, most notably Unicorn.
-
-## Downloads
-
-You can download the latest builds from [here](https://github.com/Vita3K/Vita3K/releases/tag/continuous).
-
-* Windows
-  * Requirements:
-    * [Microsoft Visual C++ 2015-2022 Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe)
-* Linux
-  * Arch based:
-    * [vita3k-bin](https://aur.archlinux.org/packages/vita3k-bin)<sup><small>AUR</small></sup>
-    * [vita3k-git](https://aur.archlinux.org/packages/vita3k-git)<sup><small>AUR</small></sup>
-  * Requirements:
-    * xdg-desktop-portal
-    * OpenGL or Vulkan runtime libraries
-* Android
-    * [Adreno drivers](https://github.com/K11MCH1/AdrenoToolsDrivers/releases/)
-* Others
-  * [Download Artifact](https://github.com/Vita3K/Vita3K/actions?query=event%3Apush+is%3Asuccess+branch%3Amaster)
-  * [Old builds](https://github.com/Vita3K/Vita3K-builds/releases)
-
-## Building
-
-Please see [`building.md`](./building.md).
-
-## Running
-Check our [quickstart guide](https://vita3k.org/quickstart) to make sure your computer meets the minimum requirements to run Vita3K.  
-Don't forget to have your graphics driver up to date and to install the [Visual C++ 2015-2022 Redistributable](https://aka.ms/vs/17/release/VC_redist.x64.exe) if you are a Windows user.  
-
-## Bugs and issues
-The project is in an early stage, so please be mindful when opening new issues. Expect crashes, glitches, low compatibility and poor performance.
-
-## Thanks
-Thanks go out to people who offered advice or otherwise made this project possible, such as Davee, korruptor, Rinnegatamante, ScHlAuChi, Simon Kilroy, TheFlow, xerpi, xyz, Yifan Lu and many others.
-
-## Donations
-[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/vita3k)
-<br>
-Thank you to the supporters and to all those who support us on our [ko-fi](https://ko-fi.com/vita3K).
-* Among them, those who subscribed to the Nibble Tier and upper: **j0hnnybrav0, Mored4u, TacoOblivion, Undeadbob and uplush**
-
-## Note
-The purpose of this emulator is not to enable illegal activity. You can dump games from a Vita by using [NoNpDrm](https://github.com/TheOfficialFloW/NoNpDrm) or [FAGDec](https://github.com/CelesteBlue-dev/PSVita-RE-tools/tree/master/FAGDec/build). You can get homebrew programs from [VitaDB](https://www.rinnegatamante.eu/vitadb/#/).
-
-PlayStation, PlayStation Vita and PlayStation Network are all registered trademarks of Sony Interactive Entertainment Inc. This emulator is not related to or endorsed by Sony, or derived from confidential materials belonging to Sony.
+## Credits and license
+All emulator work is by the [Vita3K developers](https://github.com/Vita3K/Vita3K/graphs/contributors); this fork only adds the changes listed above.
+Licensed under the GNU GPL v2, like Vita3K (see `COPYING.txt`). Vita3K's own README, with build instructions, is kept as [README.Vita3K.md](README.Vita3K.md). Background analysis: [Vita3K#4210](https://github.com/Vita3K/Vita3K/issues/4210).
