@@ -26,8 +26,8 @@ android {
 		applicationId = "org.vita3k.emulator.rpv"
 		minSdk = 28
 		targetSdk = 37
-		versionCode = 23
-		versionName = "0.2.1-rubyparty-20261215"
+		versionCode = 24
+		versionName = "0.2.1-rubyparty-20261215b"
 		buildConfigField 'boolean', 'RPV_BUILD', 'true'
 		manifestPlaceholders = [rpvAppLabel: 'Vita3K RubyParty']
 
