@@ -103,6 +103,24 @@ static bool parse_xml(CompatState &state, const uint8_t *data, size_t size) {
         };
     }
 
+    // RubyParty fork: the RubyParty titles these fixes were tested with play through here,
+    // whatever the shared database reports for the upstream emulator
+    static constexpr const char *rubyparty_playable[] = {
+        "PCSG00542", // Harukanaru Toki no Naka de 6
+        "PCSG00696", // Angelique Retour
+        "PCSG00774", // Kiniro no Corda 4
+        "PCSG00921", // Geten no Hana with Yume Akari Aizouban
+        "PCSG00975", // Harukanaru Toki no Naka de 6 Gentou Rondo
+        "PCSG00992", // Harukanaru Toki no Naka de 3 Ultimate
+        "PCSG01124", // Kiniro no Corda 2 ff Fortissimo
+        "PCSG01157", // Harukanaru Toki no Naka de Ultimate
+        "PCSG01211", // Kiniro no Corda 3 Full Voice Special
+        "PCSG01212", // Kiniro no Corda 3 AnotherSky
+        "PCSG01245", // Kiniro no Corda Octave
+    };
+    for (const char *title_id : rubyparty_playable)
+        state.app_compat_db[title_id].state = PLAYABLE;
+
     state.compat_db_loaded = !state.app_compat_db.empty();
     return state.compat_db_loaded;
 }
