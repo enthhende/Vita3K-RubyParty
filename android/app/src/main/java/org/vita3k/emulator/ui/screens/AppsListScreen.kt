@@ -482,11 +482,12 @@ private data class ParsedAppVersion(
     val revision: String? = null
 )
 
+// RubyParty fork: say first that this is an unofficial build
 private const val ABOUT_DESCRIPTION_HTML =
-    """Vita3K is the world's first functional PS Vita and PS TV emulator, open source and written in C++ for Windows, Linux, macOS, and Android. Visit <a href="https://vita3k.org/quickstart">vita3k.org</a> for more info, browse the project on <a href="https://github.com/Vita3K/Vita3K">GitHub</a> if you want to contribute, or support us on <a href="https://ko-fi.com/vita3k">Ko-fi</a>."""
+    """<b>Vita3K RubyParty</b> is an unofficial fork of Vita3K with fixes for RubyParty titles. It is not made or supported by the Vita3K team: please report problems with it at <a href="https://github.com/enthhende/Vita3K-RubyParty/issues">github.com/enthhende/Vita3K-RubyParty</a>, not to Vita3K.<br><br>Vita3K is the world's first functional PS Vita and PS TV emulator, open source and written in C++ for Windows, Linux, macOS, and Android. Visit <a href="https://vita3k.org/quickstart">vita3k.org</a> for more info, browse the project on <a href="https://github.com/Vita3K/Vita3K">GitHub</a> if you want to contribute, or support us on <a href="https://ko-fi.com/vita3k">Ko-fi</a>."""
 
 private const val ABOUT_CREDIT_HTML =
-    """Icon by <a href="https://gordonmackayillustration.blogspot.com">Gordon Mackay</a>."""
+    """RubyParty emblem by the fork's author. Vita3K icon by <a href="https://gordonmackayillustration.blogspot.com">Gordon Mackay</a>."""
 
 private const val ABOUT_FOOTER_HTML =
     """<a href="https://vita3k.org">Website</a> | <a href="https://github.com/Vita3K/Vita3K">GitHub</a> | <a href="https://ko-fi.com/vita3k">Ko-fi</a> | <a href="https://discord.com/invite/6aGwQzh">Discord</a>"""
