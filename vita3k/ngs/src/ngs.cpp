@@ -22,8 +22,15 @@
 #include <ngs/state.h>
 #include <ngs/system.h>
 #include <util/lock_and_find.h>
+#include <util/log.h>
 
 #include <util/vector_utils.h>
+
+#include <charconv>
+#include <cstdlib>
+#include <exception>
+#include <limits>
+#include <string_view>
 
 namespace ngs {
 Rack::Rack(System *mama, const Ptr<void> memspace, const uint32_t memspace_size)
@@ -351,7 +358,54 @@ uint32_t Rack::get_required_memspace_size(MemState &mem, SceNgsRackDescription *
     return sizeof(ngs::Rack) + description->voice_count * (sizeof(ngs::Voice) + buffer_size + description->patches_per_output * description->definition.get(mem)->output_count * sizeof(ngs::Patch));
 }
 
+bool Rack::get_required_memspace_size_checked(const MemState &mem, const SceNgsRackDescription &description, uint32_t &size) {
+    if (!description.definition || description.voice_count < 0 || description.patches_per_output < 0
+        || description.max_patches_per_input < 0 || description.channels_per_voice <= 0)
+        return false;
+    const Address definition_address = description.definition.address();
+    if (uint64_t(definition_address) + sizeof(VoiceDefinition) + KiB(4) > std::numeric_limits<uint32_t>::max()
+        || !is_valid_addr_range(mem, definition_address, definition_address + sizeof(VoiceDefinition)))
+        return false;
+    auto *definition = description.definition.get(mem);
+    if (definition->type >= BussType::BUSS_MAX || definition->output_count > MAX_VOICE_OUTPUT)
+        return false;
+    const uint64_t parameters = uint64_t(get_voice_definition_size(definition)) * 2;
+    const uint64_t patches = uint64_t(description.patches_per_output) * definition->output_count * sizeof(Patch);
+    const uint64_t per_voice = sizeof(Voice) + parameters + patches;
+    if (per_voice > std::numeric_limits<uint32_t>::max())
+        return false;
+    const uint64_t total = sizeof(Rack) + uint64_t(description.voice_count) * per_voice;
+    if (total > std::numeric_limits<uint32_t>::max())
+        return false;
+    size = static_cast<uint32_t>(total);
+    return true;
+}
+
 bool init(State &ngs, MemState &mem) {
+    const char *experimental = std::getenv("VITA3K_PRIVATE_NGS_RACKS");
+    ngs.private_rack_storage = experimental && std::string_view(experimental) == "1";
+    ngs.rack_probe_enabled = false;
+    ngs.rack_probe_samples = 0;
+    const char *rack_trace = std::getenv("VITA3K_NGS_RACK_TRACE");
+    ngs.rack_trace_enabled = ngs.private_rack_storage && rack_trace && std::string_view(rack_trace) == "1";
+    ngs.rack_trace_samples = 0;
+    if (ngs.rack_trace_enabled)
+        LOG_INFO("NGS RackInit trace enabled: limit=8, includes_failures=true");
+    const char *probe = std::getenv("VITA3K_NGS_PROBE_OFFSET");
+    if (ngs.private_rack_storage && probe) {
+        const std::string_view value(probe);
+        uint32_t offset = 0;
+        const auto parsed = std::from_chars(value.data(), value.data() + value.size(), offset, 10);
+        if (parsed.ec == std::errc{} && parsed.ptr == value.data() + value.size()) {
+            ngs.rack_probe_enabled = true;
+            ngs.rack_probe_offset = offset;
+            LOG_INFO("NGS caller word probe enabled: offset={}, limit=8, read_only=true", offset);
+        } else {
+            LOG_WARN("Ignoring invalid VITA3K_NGS_PROBE_OFFSET; decimal uint32 required");
+        }
+    }
+    if (ngs.private_rack_storage)
+        LOG_INFO("Experimental NGS private Rack storage enabled; backing retained until System release");
     voice_definition_init(ngs, mem);
 
     return true;
@@ -359,8 +413,14 @@ bool init(State &ngs, MemState &mem) {
 
 void deinit(State &ngs, MemState &mem) {
     while (!ngs.systems.empty()) {
-        release_system(ngs, mem, ngs.systems.back());
+        System *system = ngs.systems.back();
+        release_system(ngs, mem, system);
+        reclaim_rack_storage(ngs, mem, system);
     }
+
+    reclaim_rack_storage(ngs, mem);
+    if (ngs.private_rack_storage)
+        LOG_INFO("NGS private Rack shutdown: owned_blocks={}", rack_storage_stats(ngs).blocks);
 
     Atrac9Module::free_swr_contexts();
 
@@ -387,100 +447,131 @@ bool init_system(State &ngs, const MemState &mem, SceNgsSystemInitParams *parame
     return true;
 }
 
-void release_system(State &ngs, const MemState &mem, System *system) {
-    // this function assumes no ngs mutex is being held
-    for (Rack *rack : system->racks) {
-        if (!rack)
-            continue;
-        for (const auto &voice : rack->voices) {
-            system->voice_scheduler.deque_voice(voice.get(mem));
-            voice.get(mem)->~Voice();
+namespace {
+void cleanup_voice_modules(Rack *rack, Voice *voice, size_t entered_modules) {
+    for (size_t i = std::min({ entered_modules, rack->modules.size(), voice->datas.size() }); i > 0; --i)
+        rack->modules[i - 1]->cleanup_voice_state(voice->datas[i - 1]);
+}
+
+struct RackConstruction {
+    const MemState &mem;
+    Rack *rack = nullptr;
+    size_t constructed_voices = 0;
+    size_t entered_modules = 0;
+    bool committed = false;
+
+    ~RackConstruction() {
+        if (!rack || committed)
+            return;
+        // Includes a partially initialized last Voice, but never an
+        // unconstructed entry from the resized handles vector.
+        for (size_t j = constructed_voices; j > 0; --j) {
+            Voice *voice = rack->voices[j - 1].get(mem);
+            cleanup_voice_modules(rack, voice, j == constructed_voices ? entered_modules : rack->modules.size());
+            voice->~Voice();
         }
         rack->~Rack();
     }
+};
 
-    system->racks.clear();
+void destroy_rack_objects(const MemState &mem, System *system, Rack *rack) {
+    for (const auto &handle : rack->voices) {
+        Voice *voice = handle.get(mem);
+        system->voice_scheduler.deque_voice(voice);
+        cleanup_voice_modules(rack, voice, rack->modules.size());
+        voice->~Voice();
+    }
+    rack->~Rack();
+}
+} // namespace
 
+void release_system(State &ngs, const MemState &mem, System *system) {
+    // No live updates/callbacks; caller's existing System lifetime contract.
+    // Pop before destroying, rather than erasing a vector while iterating it.
+    while (!system->racks.empty()) {
+        Rack *rack = system->racks.back();
+        system->racks.pop_back();
+        if (!rack)
+            continue;
+        const Address address = rack->memspace.address();
+        destroy_rack_objects(mem, system, rack);
+        retire_rack_storage(ngs, address);
+    }
     vector_utils::erase_first(ngs.systems, system);
     system->~System();
 }
 
-bool init_rack(State &ngs, const MemState &mem, System *system, SceNgsBufferInfo *init_info, const SceNgsRackDescription *description) {
-    Rack *rack = init_info->data.cast<Rack>().get(mem);
-    rack = new (rack) Rack(system, init_info->data, init_info->size);
-
-    // Alloc first block for Rack
-    if (!rack->alloc<Rack>()) {
+bool init_rack(State &ngs, const MemState &mem, System *system, SceNgsBufferInfo *init_info, const SceNgsRackDescription *description, const char **failure_stage) {
+    const auto fail = [failure_stage](const char *stage) {
+        if (failure_stage)
+            *failure_stage = stage;
         return false;
-    }
-
-    if (description->definition)
-        apply_voice_definition(description->definition.get(mem), rack->modules);
-    else
-        rack->modules.clear();
-
-    // Initialize voice definition
-    rack->channels_per_voice = description->channels_per_voice;
-    rack->max_patches_per_input = description->max_patches_per_input;
-    rack->patches_per_output = description->patches_per_output;
-
-    // Alloc spaces for voice
-    rack->voices.resize(description->voice_count);
-    rack->vdef = description->definition.get(mem);
-
-    for (auto &voice : rack->voices) {
-        voice = rack->alloc<Voice>();
-
-        if (!voice) {
-            return false;
+    };
+    if (failure_stage)
+        *failure_stage = nullptr;
+    if (!system || !init_info || !init_info->data || !description || description->voice_count < 0
+        || description->patches_per_output < 0 || init_info->size < sizeof(Rack))
+        return fail("invalid_core_input");
+    RackConstruction construction{ mem };
+    try {
+        Rack *rack = new (init_info->data.cast<Rack>().get(mem)) Rack(system, init_info->data, init_info->size);
+        construction.rack = rack;
+        if (!rack->alloc<Rack>())
+            return fail("rack_allocation");
+        if (description->definition)
+            apply_voice_definition(description->definition.get(mem), rack->modules);
+        rack->channels_per_voice = description->channels_per_voice;
+        rack->max_patches_per_input = description->max_patches_per_input;
+        rack->patches_per_output = description->patches_per_output;
+        rack->voices.resize(description->voice_count);
+        rack->vdef = description->definition.get(mem);
+        for (auto &handle : rack->voices) {
+            const auto allocation = rack->alloc<Voice>();
+            if (!allocation)
+                return fail("voice_allocation");
+            Voice *voice = new (allocation.get(mem)) Voice();
+            handle = allocation;
+            ++construction.constructed_voices;
+            construction.entered_modules = 0;
+            voice->init(rack);
+            for (size_t i = 0; i < rack->modules.size(); ++i) {
+                auto &data = voice->datas[i];
+                data.info.size = rack->modules[i]->get_buffer_parameter_size();
+                data.info.data = rack->alloc_raw(data.info.size);
+                const auto second = rack->alloc_raw(data.info.size);
+                // Empty parameter modules need no storage. At exact pool
+                // capacity alloc_raw(0) may return null, as upstream permits.
+                // Keep rejecting failed allocations for non-empty buffers.
+                if (data.info.size && (!data.info.data || !second))
+                    return fail("parameter_allocation");
+                data.parent = voice;
+                data.index = static_cast<uint32_t>(i);
+                // Cleanup also covers a factory that throws partway through.
+                construction.entered_modules = i + 1;
+                rack->modules[i]->initialize_voice_data(data);
+            }
         }
-
-        Voice *v = voice.get(mem);
-        new (v) Voice();
-        v->init(rack);
-
-        // Allocate parameter buffer info for each voice
-        for (size_t i = 0; i < rack->modules.size(); i++) {
-            v->datas[i].info.size = rack->modules[i]->get_buffer_parameter_size();
-            v->datas[i].info.data = rack->alloc_raw(v->datas[i].info.size);
-            // from the behavior of games, it looks like the other info buffer (there are two copies because of VoiceLock) is located right after the first
-            // one, so copy this behavior, to avoid a game overwriting some important ngs struct
-            rack->alloc_raw(v->datas[i].info.size);
-
-            v->datas[i].parent = v;
-            v->datas[i].index = static_cast<uint32_t>(i);
-            rack->modules[i]->initialize_voice_data(v->datas[i]);
-        }
+        system->racks.push_back(rack);
+        construction.committed = true;
+        return true;
+    } catch (const std::exception &error) {
+        LOG_ERROR("NGS Rack construction failed: {}", error.what());
+        return fail("host_exception");
     }
-
-    system->racks.push_back(rack);
-
-    return true;
 }
 
-void release_rack(State &ngs, const MemState &mem, System *system, Rack *rack) {
+Address release_rack(State &ngs, const MemState &mem, System *system, Rack *rack) {
     // this function should only be called outside of ngs update and with the scheduler mutex acquired (except when releasing the system)
     if (!rack)
-        return;
+        return 0;
 
-    // remove all queued voices
-    for (const auto &voice : rack->voices) {
-        Voice *v = voice.get(mem);
-        system->voice_scheduler.deque_voice(voice.get(mem));
-        // clean up host resources per voice before destroying
-        for (size_t i = 0; i < rack->modules.size() && i < v->datas.size(); i++) {
-            if (rack->modules[i])
-                rack->modules[i]->cleanup_voice_state(v->datas[i]);
-        }
-        // no need to free the voice from the rack
-        v->~Voice();
-    }
-
+    const Address address = rack->memspace.address();
     // remove from system
     vector_utils::erase_first(system->racks, rack);
 
-    // free pointer memory
-    rack->~Rack();
+    destroy_rack_objects(mem, system, rack);
+    retire_rack_storage(ngs, address);
+    return address;
 }
 
 Ptr<VoiceDefinition> get_voice_definition(State &ngs, MemState &mem, ngs::BussType type) {

@@ -17,6 +17,7 @@ add_library(
 	src/modules/reverb.cpp
 	src/definitions.cpp
 	src/ngs.cpp
+	src/rack_storage.cpp
 	src/rate_resampler.cpp
 	src/route.cpp
 	src/scheduler.cpp)
@@ -24,3 +25,10 @@ add_library(
 target_include_directories(ngs PUBLIC include)
 target_link_libraries(ngs PUBLIC codec)
 target_link_libraries(ngs PRIVATE util mem kernel cpu ffmpeg)
+
+option(VITA3K_NGS_STORAGE_TESTS "Build experimental NGS storage fixtures" OFF)
+if(VITA3K_NGS_STORAGE_TESTS AND NOT ANDROID)
+    add_executable(ngs-storage-tests tests/rack_storage_tests.cpp)
+    target_link_libraries(ngs-storage-tests PRIVATE ngs mem kernel cpu googletest util)
+    add_test(NAME ngs-storage COMMAND ngs-storage-tests)
+endif()

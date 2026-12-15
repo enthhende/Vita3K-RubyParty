@@ -342,11 +342,12 @@ EXPORT(SceUInt32, sceNgsRackInit, ngs::System *system, SceNgsBufferInfo *info, c
         return RET_ERROR(SCE_NGS_ERROR_INVALID_ARG);
     }
 
-    if (!ngs::init_rack(emuenv.ngs, emuenv.mem, system, info, description)) {
+    Ptr<ngs::Rack> handle;
+    if (!ngs::init_rack_storage(emuenv.ngs, emuenv.mem, system, *info, *description, handle)) {
         return RET_ERROR(SCE_NGS_ERROR);
     }
 
-    *rack = info->data.cast<ngs::Rack>();
+    *rack = handle;
     return SCE_NGS_OK;
 }
 
@@ -438,6 +439,7 @@ EXPORT(SceInt32, sceNgsSystemRelease, ngs::System *system) {
     }
 
     ngs::release_system(emuenv.ngs, emuenv.mem, system);
+    ngs::reclaim_rack_storage(emuenv.ngs, emuenv.mem, system);
 
     return SCE_NGS_OK;
 }
