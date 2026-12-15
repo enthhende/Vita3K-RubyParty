@@ -39,7 +39,6 @@ private val AppColorScheme = darkColorScheme(
     error = Color(0xFFFF8A80),
     onError = Color(0xFF2A0000)
 )
-)
 
 @Composable
 @Suppress("DEPRECATION")
