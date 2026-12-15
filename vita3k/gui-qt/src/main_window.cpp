@@ -390,7 +390,7 @@ void MainWindow::initialize() {
     });
 
     this->resize(1280, 720);
-    this->setWindowIcon(QIcon(":/org.vita3k.vita3k.svg"));
+    this->setWindowIcon(QIcon(":/rubyparty/icon.png"));
     this->setWindowTitle(QString::fromStdString(window_title));
 
     emuenv.compat.log_compat_warn = emuenv.cfg.log_compat_warn;
