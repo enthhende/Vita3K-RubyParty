@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rpv_audio_title">RubyParty オーディオ修正</string>
+    <string name="rpv_ngs">NGS オーディオ初期化の修正</string>
+    <string name="rpv_sbr">AAC/SBR ボイス出力の修正</string>
+    <string name="rpv_restart">変更はすぐに保存されます。アプリを完全に終了して再起動すると反映されます。通常のオーディオ設定の NGS もオンにしてください。</string>
+    <string name="rpv_current">現在の実行: NGS %1$s / AAC/SBR %2$s</string>
+    <string name="rpv_on">オン</string>
+    <string name="rpv_off">オフ</string>
+</resources>
