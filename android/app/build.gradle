@@ -23,18 +23,33 @@ android {
 	}
 
 	defaultConfig {
-		applicationId = "org.vita3k.emulator"
+		applicationId = "org.vita3k.emulator.rpv"
 		minSdk = 28
 		targetSdk = 37
-		versionCode = 21
-		versionName = "0.2.1"
+		versionCode = 23
+		versionName = "0.2.1-rubyparty-20261215"
+		buildConfigField 'boolean', 'RPV_BUILD', 'true'
+		manifestPlaceholders = [rpvAppLabel: 'Vita3K RubyParty']
 
 		ndk {
-			abiFilters "arm64-v8a", "x86_64"
+			abiFilters "arm64-v8a"
+		}
+		externalNativeBuild {
+			cmake {
+				arguments '-DVCPKG_HOST_TRIPLET=arm64-osx'
+				// Android uses SDL's native HID backend, not the host's libusb.
+				arguments '-DSDL_HIDAPI_LIBUSB=OFF'
+				def rpvInstalled = System.getenv('RPV_VCPKG_INSTALLED_DIR')
+				if (rpvInstalled) arguments "-DVCPKG_INSTALLED_DIR=${rpvInstalled}"
+			}
 		}
 	}
 
 	signingConfigs {
+		debug {
+			def rpvKeystore = System.getenv('RPV_DEBUG_KEYSTORE')
+			if (rpvKeystore) storeFile = file(rpvKeystore)
+		}
 		ci {
 			if (hasCiSigning) {
 				storeFile = file(signingStorePath)
@@ -62,7 +77,6 @@ android {
 			}
 			minifyEnabled = false
 			shrinkResources = false
-			applicationIdSuffix = '.debug'
 			signingConfig = signingConfigs.debug
 		}
 

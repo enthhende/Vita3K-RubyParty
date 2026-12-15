@@ -290,7 +290,7 @@ if(MINGW)
 	target_link_libraries(ffmpeg INTERFACE bcrypt)
 endif()
 
-if(APPLE OR NOT FORCE_BUILD_OPENSSL_MAC)
+if(NOT ANDROID AND (APPLE OR NOT FORCE_BUILD_OPENSSL_MAC))
 	execute_process(
 		COMMAND brew --prefix openssl
 		RESULT_VARIABLE BREW_RESULT

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rpv_audio_title">RubyParty audio fixes</string>
+    <string name="rpv_ngs">NGS audio initialization fix</string>
+    <string name="rpv_sbr">AAC/SBR voice output fix</string>
+    <string name="rpv_restart">Changes are saved immediately. Fully close and restart the app to apply them. Keep NGS audio enabled in the normal audio settings.</string>
+    <string name="rpv_current">Active this session: NGS %1$s / AAC/SBR %2$s</string>
+    <string name="rpv_on">on</string>
+    <string name="rpv_off">off</string>
+</resources>

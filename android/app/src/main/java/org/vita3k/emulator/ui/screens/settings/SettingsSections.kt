@@ -257,7 +257,7 @@ internal fun SettingsCategoryBody(
             onShowHelp = onShowHelp
         )
 
-        SettingsCategory.Audio -> AudioSettingsSection(cfg = cfg, onUpdate = onUpdate, onShowHelp = onShowHelp)
+        SettingsCategory.Audio -> AudioSettingsSection(cfg = cfg, isPerApp = isPerApp, onUpdate = onUpdate, onShowHelp = onShowHelp)
         SettingsCategory.Camera -> CameraSettingsSection(
             cfg = cfg,
             availableCameras = availableCameras,
@@ -1078,6 +1078,7 @@ private fun CameraColorSlider(
 @Composable
 private fun AudioSettingsSection(
     cfg: EmulatorConfig,
+    isPerApp: Boolean,
     onUpdate: (EmulatorConfig.() -> Unit) -> Unit,
     onShowHelp: (SettingsHelpEntry) -> Unit
 ) {
@@ -1118,6 +1119,7 @@ private fun AudioSettingsSection(
             onShowHelp = onShowHelp
         )
     }
+    if (!isPerApp) ResearchAudioSettingsSection(onShowHelp = onShowHelp)
 }
 
 @Composable

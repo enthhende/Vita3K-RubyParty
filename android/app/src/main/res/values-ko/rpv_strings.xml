@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rpv_audio_title">루비파티 오디오 보완</string>
+    <string name="rpv_ngs">NGS 오디오 초기화 보완</string>
+    <string name="rpv_sbr">AAC/SBR 성우 음성 출력 보완</string>
+    <string name="rpv_restart">변경은 즉시 저장됩니다. 앱을 완전히 종료하고 다시 실행하면 적용됩니다. 일반 오디오 설정의 NGS도 켜 주세요.</string>
+    <string name="rpv_current">현재 실행: NGS %1$s / AAC/SBR %2$s</string>
+    <string name="rpv_on">켬</string>
+    <string name="rpv_off">끔</string>
+</resources>

@@ -3,6 +3,7 @@ package org.vita3k.emulator.data
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.vita3k.emulator.BuildConfig
 import org.vita3k.emulator.NativeLib
 import org.vita3k.emulator.ui.viewmodel.AppAction
 import org.json.JSONObject
@@ -84,6 +85,11 @@ internal object AppRepository {
         officialBuild: Boolean
     ): UpdateCheckResult = withContext(Dispatchers.IO) {
         val currentDisplayVersion = currentDisplayVersion(appVersion)
+        if (BuildConfig.RPV_BUILD) return@withContext UpdateCheckResult(
+            status = UpdateCheckStatus.UpToDate,
+            message = "RubyParty builds are updated separately to retain the audio and thumbnail fixes.",
+            currentDisplayVersion = currentDisplayVersion
+        )
         val response = httpGetString(UPDATE_RELEASE_URL)
             ?: return@withContext UpdateCheckResult(
                 status = UpdateCheckStatus.Failed,
