@@ -1556,9 +1556,9 @@ void SettingsDialog::add_stylesheets(const QString &preferred_name) {
 
 void SettingsDialog::apply_stylesheet(bool reset) {
     if (reset) {
-        m_current_stylesheet = gui::DarkStylesheet;
+        m_current_stylesheet = gui::RubyPartyStylesheet;
         m_ui->combo_stylesheets->setCurrentIndex(
-            m_ui->combo_stylesheets->findData(gui::DarkStylesheet));
+            m_ui->combo_stylesheets->findData(gui::RubyPartyStylesheet));
     }
 
     m_current_stylesheet = m_ui->combo_stylesheets->currentData().toString();
