@@ -430,6 +430,7 @@ void ThemeManager::set_vita_fs_path(const fs::path &vita_fs_path) {
 
 QList<gui::ThemeEntry> ThemeManager::available_themes() const {
     QList<gui::ThemeEntry> themes = {
+        *builtin_theme(gui::RubyPartyStylesheet),
         *builtin_theme(gui::LightStylesheet),
         *builtin_theme(gui::DarkStylesheet),
     };
@@ -680,6 +681,15 @@ std::optional<gui::ThemeEntry> ThemeManager::builtin_theme(const QString &name) 
             tr("Dark", "Stylesheets"),
             QStringLiteral(":/themes/dark/dark.qss"),
             QStringLiteral(":/themes/dark"),
+        };
+    }
+
+    if (name == gui::RubyPartyStylesheet) {
+        return gui::ThemeEntry{
+            gui::RubyPartyStylesheet,
+            QStringLiteral("RubyParty"),
+            QStringLiteral(":/themes/rubyparty/rubyparty.qss"),
+            QStringLiteral(":/themes/rubyparty"),
         };
     }
 

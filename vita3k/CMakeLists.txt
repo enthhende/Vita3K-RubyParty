@@ -212,7 +212,9 @@ if(APPLE)
 		endif()
 	endif()
 
-	if(XCODE_VERSION VERSION_GREATER_EQUAL "26.0")
+	# RubyParty fork: build the app icon from the RubyParty emblem PNG
+	set(RUBYPARTY_ICON_PNG "${CMAKE_CURRENT_SOURCE_DIR}/rubyparty/icon_1024.png")
+	if(XCODE_VERSION VERSION_GREATER_EQUAL "26.0" AND NOT EXISTS "${RUBYPARTY_ICON_PNG}")
 		if(CMAKE_GENERATOR STREQUAL "Xcode")
 			# If Xcode generator AND have Xcode 26 or greater, have Xcode compile the icon
 			target_sources(vita3k PRIVATE "${VITA3K_APPLE_ICON}")
@@ -272,11 +274,11 @@ if(APPLE)
 			OUTPUT "${VITA3K_ICNS}"
 			COMMAND ${CMAKE_COMMAND} -E make_directory "${VITA3K_ICONSET}"
 			# sips can only convert from svg on macos 13+ which is our minimum version target anyhow
-			COMMAND sips -s format png -z 1024 1024 "${VITA3K_ICON_SVG}" --out "${VITA3K_ICON_1024}"
+			COMMAND sips -s format png -z 1024 1024 "${RUBYPARTY_ICON_PNG}" --out "${VITA3K_ICON_1024}"
 			${VITA3K_ICON_CMDS}	# executes commands list
 			COMMAND iconutil -c icns -o "${VITA3K_ICNS}" "${VITA3K_ICONSET}"
-			DEPENDS "${VITA3K_ICON_SVG}"
-			COMMENT "Manually building ${VITA3K_APP_ID}.svg into Vita3K.icns"
+			DEPENDS "${RUBYPARTY_ICON_PNG}"
+			COMMENT "Building the RubyParty emblem into Vita3K.icns"
 			VERBATIM)
 		set_source_files_properties("${VITA3K_ICNS}" PROPERTIES
 			GENERATED TRUE MACOSX_PACKAGE_LOCATION "Resources")

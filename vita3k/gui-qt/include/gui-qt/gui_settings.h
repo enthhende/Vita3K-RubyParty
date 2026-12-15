@@ -29,6 +29,7 @@ const QString Settings = QStringLiteral("CurrentSettings");
 
 const QString LightStylesheet = QStringLiteral("light");
 const QString DarkStylesheet = QStringLiteral("dark");
+const QString RubyPartyStylesheet = QStringLiteral("rubyparty");
 
 const QString main_window = QStringLiteral("MainWindow");
 const QString apps_list = QStringLiteral("GameList");
@@ -42,7 +43,7 @@ const QString vita_themes = QStringLiteral("VitaThemes");
 const QString cheats = QStringLiteral("Cheats");
 const QString meta = QStringLiteral("Meta");
 
-const GuiSave m_currentStylesheet = GuiSave(meta, QStringLiteral("currentStylesheet"), DarkStylesheet);
+const GuiSave m_currentStylesheet = GuiSave(meta, QStringLiteral("currentStylesheet"), RubyPartyStylesheet);
 
 const GuiSave mw_geometry = GuiSave(main_window, QStringLiteral("geometry"), QByteArray());
 const GuiSave mw_windowState = GuiSave(main_window, QStringLiteral("windowState"), QByteArray());

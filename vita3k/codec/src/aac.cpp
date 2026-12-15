@@ -53,7 +53,8 @@ struct AacOutputState {
 };
 
 bool aac_sbr_output_enabled() {
-    static const bool on = [] { const char *s = std::getenv("VITA3K_AAC_SBR_OUTPUT"); return s && std::strcmp(s, "1") == 0; }();
+    // RubyParty fork: on unless VITA3K_AAC_SBR_OUTPUT=0
+    static const bool on = [] { const char *s = std::getenv("VITA3K_AAC_SBR_OUTPUT"); return !s || std::strcmp(s, "0") != 0; }();
     return on;
 }
 

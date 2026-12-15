@@ -383,7 +383,8 @@ bool Rack::get_required_memspace_size_checked(const MemState &mem, const SceNgsR
 
 bool init(State &ngs, MemState &mem) {
     const char *experimental = std::getenv("VITA3K_PRIVATE_NGS_RACKS");
-    ngs.private_rack_storage = experimental && std::string_view(experimental) == "1";
+    // RubyParty fork: on unless VITA3K_PRIVATE_NGS_RACKS=0
+    ngs.private_rack_storage = !experimental || std::string_view(experimental) != "0";
     ngs.rack_probe_enabled = false;
     ngs.rack_probe_samples = 0;
     const char *rack_trace = std::getenv("VITA3K_NGS_RACK_TRACE");

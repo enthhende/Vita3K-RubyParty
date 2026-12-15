@@ -1653,9 +1653,8 @@ void MainWindow::init_first_run_stylesheet() {
     if (!m_gui_settings || m_gui_settings->contains_value(gui::m_currentStylesheet))
         return;
 
-    const QString stylesheet = gui::utils::dark_mode_active()
-        ? gui::DarkStylesheet
-        : gui::LightStylesheet;
+    // RubyParty fork: start in the RubyParty theme
+    const QString stylesheet = gui::RubyPartyStylesheet;
 
     m_gui_settings->set_value(gui::m_currentStylesheet, stylesheet);
 }

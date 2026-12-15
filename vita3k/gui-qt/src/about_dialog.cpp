@@ -50,7 +50,11 @@ AboutDialog::AboutDialog(EmuEnvState &emuenv, QWidget *parent)
         + QString::number(app_number) + "-" + QString::fromUtf8(app_hash);
     m_ui->version_label->setText(tr("Version: %1").arg(version));
 
-    m_ui->description_label->setText(tr(
+    // RubyParty fork: say first that this is an unofficial build
+    m_ui->description_label->setText(QStringLiteral(
+        "<b>Vita3K RubyParty</b> is an unofficial fork of Vita3K with fixes for RubyParty titles. "
+        "It is not made or supported by the Vita3K team: please report problems with it at "
+        "<a href=\"https://github.com/enthhende/Vita3K-RubyParty/issues\">github.com/enthhende/Vita3K-RubyParty</a>, not to Vita3K.<br><br>") + tr(
         "Vita3K is the world's first functional PS Vita\u2122/PS TV\u2122 emulator, "
         "open-source and written in C++ for Windows, Linux, macOS, and Android.\n"
         "Visit our website at <a href=\"https://vita3k.org/quickstart\">vita3k.org</a> for more info. "
