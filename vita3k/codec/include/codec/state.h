@@ -238,6 +238,10 @@ public:
     ~PCMDecoderState() override;
 };
 
+bool aac_sbr_output_enabled();
+
+struct AacOutputState;
+
 struct AacDecoderState : public DecoderState {
     const AVCodec *codec;
     SwrContext *swr = nullptr;
@@ -249,8 +253,16 @@ struct AacDecoderState : public DecoderState {
     bool receive(uint8_t *data, DecoderSize *size) override;
     uint32_t get_es_size() override;
 
-    explicit AacDecoderState(uint32_t sample_rate, uint32_t channels);
+    // Experimental HLE SBR output contract. Default preserves other consumers.
+    bool has_sbr_output_contract() const;
+    bool receive_bounded(uint8_t *data, uint32_t capacity, DecoderSize *size);
+    void flush() override;
+    explicit AacDecoderState(uint32_t sample_rate, uint32_t channels, bool sbr_output = false);
     ~AacDecoderState() override;
+
+private:
+    std::unique_ptr<AacOutputState> output;
+    bool prepare_sbr_output();
 };
 
 struct PlayerState {

@@ -26,6 +26,7 @@
 TRACY_MODULE_NAME(SceAudiodecUser);
 
 enum {
+    SCE_AUDIODEC_ERROR_INVALID_NFRAMES = 0x807F000F,
     SCE_AUDIODEC_ERROR_API_FAIL = 0x807F0000,
     SCE_AUDIODEC_ERROR_INVALID_TYPE = 0x807F0001,
     SCE_AUDIODEC_ERROR_NOT_INITIALIZED = 0x807F0005,
@@ -188,7 +189,7 @@ static int create_decoder(EmuEnvState &emuenv, SceAudiodecCtrl *ctrl, SceAudiode
     }
     case SCE_AUDIODEC_TYPE_AAC: {
         SceAudiodecInfoAac &info = ctrl->info.get(emuenv.mem)->aac;
-        DecoderPtr decoder = std::make_shared<AacDecoderState>(info.sample_rate, info.channels);
+        DecoderPtr decoder = std::make_shared<AacDecoderState>(info.sample_rate, info.channels, info.is_sbr && aac_sbr_output_enabled());
         state->decoders[handle] = decoder;
 
         ctrl->es_size_max = SCE_AUDIODEC_AAC_MAX_ES_SIZE;
@@ -257,6 +258,15 @@ static int decode_audio_frames(EmuEnvState &emuenv, const char *export_name, Sce
     const auto state = emuenv.kernel.obj_store.get<AudiodecState>();
     const DecoderPtr &decoder = lock_and_find(ctrl->handle, state->decoders, state->mutex);
 
+    auto *aac = dynamic_cast<AacDecoderState *>(decoder.get());
+    const bool bounded_sbr = aac && aac->has_sbr_output_contract();
+    if (bounded_sbr && (!ctrl->pcm_data.address() || !ctrl->es_data.address()))
+        return RET_ERROR(SCE_AUDIODEC_ERROR_INVALID_PTR);
+    if (bounded_sbr && ctrl->word_length != 16)
+        return RET_ERROR(SCE_AUDIODEC_ERROR_INVALID_SIZE);
+    // Experimental limitation retained pending the NFrames capacity contract review.
+    if (bounded_sbr && nb_frames > 1)
+        return RET_ERROR(SCE_AUDIODEC_ERROR_INVALID_NFRAMES);
     uint8_t *es_data = ctrl->es_data.get(emuenv.mem);
     uint8_t *pcm_data = ctrl->pcm_data.get(emuenv.mem);
 
@@ -266,7 +276,7 @@ static int decode_audio_frames(EmuEnvState &emuenv, const char *export_name, Sce
     for (uint32_t frame = 0; frame < nb_frames; frame++) {
         DecoderSize size;
         if (!decoder->send(es_data, ctrl->es_size_max)
-            || !decoder->receive(pcm_data, &size)) {
+            || !(bounded_sbr ? aac->receive_bounded(pcm_data, ctrl->pcm_size_given <= ctrl->pcm_size_max ? ctrl->pcm_size_max - ctrl->pcm_size_given : 0, &size) : decoder->receive(pcm_data, &size))) {
             return RET_ERROR(SCE_AUDIODEC_ERROR_API_FAIL);
         }
 
@@ -276,6 +286,8 @@ static int decode_audio_frames(EmuEnvState &emuenv, const char *export_name, Sce
         es_data += es_size_used;
 
         uint32_t pcm_size_given = size.samples * decoder->get(DecoderQuery::CHANNELS) * sizeof(int16_t);
+        if (bounded_sbr && (ctrl->pcm_size_given > ctrl->pcm_size_max || pcm_size_given > ctrl->pcm_size_max - ctrl->pcm_size_given))
+            return RET_ERROR(SCE_AUDIODEC_ERROR_API_FAIL);
         assert(pcm_size_given <= ctrl->pcm_size_max);
         ctrl->pcm_size_given += pcm_size_given;
         pcm_data += pcm_size_given;
