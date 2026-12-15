@@ -7,4 +7,5 @@
     <string name="rpv_current">현재 실행: NGS %1$s / AAC/SBR %2$s</string>
     <string name="rpv_on">켬</string>
     <string name="rpv_off">끔</string>
+    <string name="apps_list_app_title">루비파티</string>
 </resources>

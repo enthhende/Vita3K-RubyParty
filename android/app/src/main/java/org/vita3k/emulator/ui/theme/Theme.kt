@@ -12,31 +12,33 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowInsetsControllerCompat
 
-private val AppBackgroundColor = Color(0xFF111111)
-private val AppTopBarColor = Color(0xFF1C1C1C)
+// RubyParty fork: deep wine background with gold accents and cream text, after the RubyParty icon
+private val AppBackgroundColor = Color(0xFF1F0D14)
+private val AppTopBarColor = Color(0xFF2E1220)
 
 private val AppColorScheme = darkColorScheme(
-    primary = Color(0xFFFF9800),        
-    onPrimary = Color(0xFF1A0D00),
-    primaryContainer = Color(0xFF3D1F00),
-    onPrimaryContainer = Color(0xFFFFD8A8),
-    secondary = Color(0xFF9E9E9E),        
-    onSecondary = Color(0xFF1A1A1A),
-    secondaryContainer = Color(0xFF2C2C2C),
-    onSecondaryContainer = Color(0xFFE0E0E0),
-    tertiary = Color(0xFFBDBDBD),
-    onTertiary = Color(0xFF1A1A1A),
-    background = AppBackgroundColor,      
-    onBackground = Color(0xFFE8E8E8),
+    primary = Color(0xFFE2B65C),
+    onPrimary = Color(0xFF2A1606),
+    primaryContainer = Color(0xFF5A2236),
+    onPrimaryContainer = Color(0xFFFFE3B0),
+    secondary = Color(0xFFC9A7A0),
+    onSecondary = Color(0xFF2A1018),
+    secondaryContainer = Color(0xFF43202E),
+    onSecondaryContainer = Color(0xFFF2DED6),
+    tertiary = Color(0xFFD8BFB4),
+    onTertiary = Color(0xFF2A1018),
+    background = AppBackgroundColor,
+    onBackground = Color(0xFFF5E9DC),
     surface = AppTopBarColor,
-    onSurface = Color(0xFFE8E8E8),
-    surfaceVariant = Color(0xFF2A2A2A),
-    onSurfaceVariant = Color(0xFFB0B0B0),
-    surfaceContainerHigh = Color(0xFF222222),
-    surfaceContainerHighest = Color(0xFF2A2A2A),
-    outline = Color(0xFF444444),
-    error = Color(0xFFFF6B6B),
-    onError = Color(0xFF1A0000)
+    onSurface = Color(0xFFF5E9DC),
+    surfaceVariant = Color(0xFF3A1A29),
+    onSurfaceVariant = Color(0xFFCDB6A8),
+    surfaceContainerHigh = Color(0xFF351725),
+    surfaceContainerHighest = Color(0xFF3F1D2D),
+    outline = Color(0xFF6A3B4D),
+    error = Color(0xFFFF8A80),
+    onError = Color(0xFF2A0000)
+)
 )
 
 @Composable
